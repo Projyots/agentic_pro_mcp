@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# ── Project metadata ──────────────────────────────────────────────────────────
+[project]
+name = "agenticai-pro"
+version = "1.0.0"
+description = "Agentic RAG API powered by Azure OpenAI and Azure AI Search"
+requires-python = ">=3.11"
+
+dependencies = [
+    # Core framework
+    "fastapi==0.115.5",
+    "uvicorn[standard]==0.32.1",
+    "python-multipart==0.0.12",
+    # LangChain stack
+    "langchain==0.3.9",
+    "langchain-core==0.3.21",
+    "langchain-openai==0.2.11",
+    "langchain-community==0.3.9",
+    # Azure integrations
+    "azure-search-documents==11.6.0b4",
+    "azure-identity==1.19.0",
+    "azure-storage-blob==12.23.1",
+    # Document loaders
+    "pypdf==5.1.0",
+    # Config / validation
+    "pydantic==2.10.3",
+    "pydantic-settings==2.6.1",
+    # Web search
+    "duckduckgo-search==7.1.1",
+    # Session store
+    "redis==5.2.1",
+    "fastmcp>=2.9.2",
+    "langgraph>=0.2.50,<0.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-asyncio==0.24.0",
+    "pytest-cov==6.0.0",
+    "httpx==0.28.1",
+    "ruff==0.8.0",
+    "mypy==1.13.0",
+]
+
+# ── Hatchling build config ────────────────────────────────────────────────────
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+# ── uv ───────────────────────────────────────────────────────────────────────
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "pytest-asyncio==0.24.0",
+    "pytest-cov==6.0.0",
+    "httpx==0.28.1",
+    "ruff==0.8.0",
+    "mypy==1.13.0",
+]
+
+# ── pytest ────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths   = ["tests"]
+asyncio_mode = "auto"
+addopts     = "--tb=short -q"
+
+# ── ruff (linter + formatter) ─────────────────────────────────────────────────
+[tool.ruff]
+line-length    = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+]
+ignore = [
+    "B008",  # do not perform function calls in default arguments (FastAPI pattern)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+# ── mypy ──────────────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version         = "3.11"
+ignore_missing_imports = true
+strict                 = false
+exclude                = ["tests/"]

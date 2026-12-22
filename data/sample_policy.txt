@@ -1,0 +1,60 @@
+ACME CORPORATION — EMPLOYEE POLICY HANDBOOK v2.1
+================================================
+
+SECTION 1: VACATION AND TIME OFF
+---------------------------------
+All full-time employees are entitled to 20 days of paid vacation per calendar year.
+Vacation days accrue at 1.67 days per month starting from the employee's start date.
+Unused vacation days may be carried over up to a maximum of 10 days to the following year.
+Vacation requests must be submitted at least 2 weeks in advance via the HR portal.
+During peak periods (November–January), vacation approvals are subject to manager discretion.
+
+SECTION 2: REMOTE WORK POLICY
+------------------------------
+Employees may work remotely up to 3 days per week with manager approval.
+All remote work must be conducted using company-approved VPN and security tools.
+Employees working remotely are expected to be available during core hours (10 AM – 3 PM local time).
+Equipment for remote work (laptop, monitor) is provided by the company and must be returned upon termination.
+
+SECTION 3: CODE OF CONDUCT
+---------------------------
+All employees must treat colleagues, clients, and partners with dignity and respect.
+Harassment, discrimination, or intimidation of any kind is strictly prohibited and subject to disciplinary action.
+Conflicts of interest must be disclosed to HR and management immediately.
+Company confidential information must not be shared with external parties without written approval.
+
+SECTION 4: HEALTH AND BENEFITS
+-------------------------------
+The company provides comprehensive health insurance covering medical, dental, and vision.
+Employees are eligible for benefits after 30 days of employment.
+The 401(k) plan includes a company match of up to 4% of the employee's annual salary.
+Mental health resources including 12 free counseling sessions per year are available via the EAP program.
+Gym membership reimbursement is available up to $50/month with receipts submitted to HR.
+
+SECTION 5: PERFORMANCE REVIEWS
+-------------------------------
+Performance reviews are conducted bi-annually in June and December.
+Employees are evaluated on five dimensions: quality of work, collaboration, initiative, communication, and growth.
+Performance ratings of 'Exceeds Expectations' are eligible for a merit increase of 5–10%.
+Employees rated 'Needs Improvement' for two consecutive cycles will be placed on a Performance Improvement Plan (PIP).
+
+SECTION 6: EXPENSES AND REIMBURSEMENT
+--------------------------------------
+Business expenses up to $100 can be reimbursed without prior approval with valid receipts.
+Expenses above $100 require manager pre-approval via the expense management system.
+Travel expenses including flights and hotels must use company-preferred vendors where possible.
+Meal reimbursement during business travel is capped at $75/day.
+
+SECTION 7: DATA PRIVACY AND SECURITY
+--------------------------------------
+All employee data is stored securely and handled in accordance with GDPR and CCPA regulations.
+Employees must complete annual data privacy training by December 31 each year.
+Any data breach or suspected security incident must be reported to the IT Security team within 24 hours.
+Personal devices used for work must have company-approved MDM software installed.
+
+SECTION 8: TERMINATION POLICY
+------------------------------
+Voluntary resignation requires 2 weeks written notice.
+The company may terminate employment at any time for cause without notice.
+Upon termination, all company equipment and access credentials must be returned within 24 hours.
+Final paychecks including accrued vacation will be issued within the timeframe required by local law.

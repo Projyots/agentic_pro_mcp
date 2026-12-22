@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Environment secrets — NEVER commit
+.env
+
+# Python artefacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+coverage.xml
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/settings.json
+.idea/

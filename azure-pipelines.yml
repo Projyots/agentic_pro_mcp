@@ -1,0 +1,206 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# azure-pipelines.yml — CI/CD for AgenticAI Pro
+# Source: GitHub  →  Build: ACR  →  Deploy: Azure Container Apps
+# ══════════════════════════════════════════════════════════════════════════════
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - README.md
+      - docs/**
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  - group: agenticai-prod-secrets       # Variable group from Azure DevOps Library
+  - name: IMAGE_TAG
+    value: $(ACR_SERVER)/$(ACA_APP_NAME):$(Build.BuildId)
+  - name: IMAGE_LATEST
+    value: $(ACR_SERVER)/$(ACA_APP_NAME):latest
+  - name: PYTHON_VERSION
+    value: "3.11"
+  - name: UV_INSTALL_DIR
+    value: "$HOME/.local/bin"             # uv install location on ubuntu-latest
+
+# ── Stage 1: Test ─────────────────────────────────────────────────────────────
+stages:
+  - stage: Test
+    displayName: "Run Tests"
+    jobs:
+      - job: UnitTests
+        displayName: "Pytest"
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(PYTHON_VERSION)
+            displayName: "Use Python $(PYTHON_VERSION)"
+
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              echo "##vso[task.prependpath]$HOME/.local/bin"
+            displayName: "Install uv"
+
+          - script: |
+              uv sync --frozen           # installs exactly what uv.lock specifies, fails if lock is stale
+            displayName: "Install dependencies (uv sync)"
+
+          - script: |
+              uv run pytest tests/ \
+                --tb=short \
+                --junitxml=test-results.xml \
+                --cov=src \
+                --cov-report=xml:coverage.xml
+            displayName: "Run pytest"
+            env:
+              # Provide dummy values so config validation passes without real Azure
+              AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
+              AZURE_OPENAI_API_VERSION: $(AZURE_OPENAI_API_VERSION)
+              AZURE_OPENAI_CHAT_DEPLOYMENT: $(AZURE_OPENAI_CHAT_DEPLOYMENT)
+              AZURE_OPENAI_EMBEDDING_DEPLOYMENT: $(AZURE_OPENAI_EMBEDDING_DEPLOYMENT)
+              AZURE_SEARCH_ENDPOINT: $(AZURE_SEARCH_ENDPOINT)
+              AZURE_SEARCH_INDEX_NAME: $(AZURE_SEARCH_INDEX_NAME)
+
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: test-results.xml
+            displayName: "Publish test results"
+
+          - script: |
+              dotnet tool install --global dotnet-reportgenerator-globaltool
+              reportgenerator \
+                -reports:coverage.xml \
+                -targetdir:coverage-report \
+                -reporttypes:HtmlInline_AzurePipelines
+            condition: always()
+            displayName: "Generate HTML coverage report"
+
+          - task: PublishPipelineArtifact@1
+            condition: always()
+            inputs:
+              targetPath: coverage-report
+              artifact: code-coverage
+              publishLocation: pipeline
+            displayName: "Publish coverage report"
+
+  # ── Stage 2: Build & Push ──────────────────────────────────────────────────
+  - stage: Build
+    displayName: "Build & Push Image"
+    dependsOn: Test
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: BuildImage
+        displayName: "ACR Build"
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: "Build and push image via ACR Build"
+            inputs:
+              azureSubscription: azure-service-connection
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az acr build \
+                  --registry $(ACR_USER) \
+                  --image $(ACA_APP_NAME):$(Build.BuildId) \
+                  --image $(ACA_APP_NAME):latest \
+                  --file Dockerfile \
+                  .
+
+  # ── Stage 3: Deploy ────────────────────────────────────────────────────────
+  - stage: Deploy
+    displayName: "Deploy to Azure Container Apps"
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployToACA
+        displayName: "Deploy agenticai-api"
+        pool:
+          vmImage: ubuntu-latest
+        environment: production          # Creates an approval gate in Azure DevOps
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: "Create or update Container App"
+                  inputs:
+                    azureSubscription: azure-service-connection
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      # Try create first, fall back to update if already exists
+                      az containerapp create \
+                        --name $(ACA_APP_NAME) \
+                        --resource-group $(RESOURCE_GROUP) \
+                        --environment $(ACA_ENV_NAME) \
+                        --image $(IMAGE_TAG) \
+                        --registry-server $(ACR_SERVER) \
+                        --registry-username $(ACR_USER) \
+                        --registry-password $(ACR_PASS) \
+                        --target-port 8000 \
+                        --ingress external \
+                        --min-replicas 1 \
+                        --max-replicas 3 \
+                        --cpu 1.0 \
+                        --memory 2.0Gi \
+                        --env-vars \
+                          AZURE_OPENAI_ENDPOINT="$(AZURE_OPENAI_ENDPOINT)" \
+                          AZURE_OPENAI_API_VERSION="$(AZURE_OPENAI_API_VERSION)" \
+                          AZURE_OPENAI_CHAT_DEPLOYMENT="$(AZURE_OPENAI_CHAT_DEPLOYMENT)" \
+                          AZURE_OPENAI_EMBEDDING_DEPLOYMENT="$(AZURE_OPENAI_EMBEDDING_DEPLOYMENT)" \
+                          AZURE_SEARCH_ENDPOINT="$(AZURE_SEARCH_ENDPOINT)" \
+                          AZURE_SEARCH_INDEX_NAME="$(AZURE_SEARCH_INDEX_NAME)" \
+                          REDIS_URL="$(REDIS_URL)" \
+                          APP_ENV="production" \
+                          LOG_LEVEL="INFO" \
+                        --secrets \
+                          "acr-pass=$(ACR_PASS)" \
+                        --output none 2>/dev/null || \
+                      az containerapp update \
+                        --name $(ACA_APP_NAME) \
+                        --resource-group $(RESOURCE_GROUP) \
+                        --image $(IMAGE_TAG) \
+                        --output none
+
+                - task: AzureCLI@2
+                  displayName: "Verify deployment health"
+                  inputs:
+                    azureSubscription: azure-service-connection
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      FQDN=$(az containerapp show \
+                        --name $(ACA_APP_NAME) \
+                        --resource-group $(RESOURCE_GROUP) \
+                        --query "properties.configuration.ingress.fqdn" -o tsv)
+
+                      echo "Deployed to: https://${FQDN}"
+                      echo "Health check: https://${FQDN}/api/v1/health"
+
+                      # Wait for health check to pass
+                      for i in {1..10}; do
+                        STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://${FQDN}/api/v1/health)
+                        if [ "$STATUS" = "200" ]; then
+                          echo "Health check passed (attempt $i)"
+                          exit 0
+                        fi
+                        echo "Attempt $i: status $STATUS, retrying in 15s..."
+                        sleep 15
+                      done
+                      echo "Health check failed after 10 attempts"
+                      exit 1
